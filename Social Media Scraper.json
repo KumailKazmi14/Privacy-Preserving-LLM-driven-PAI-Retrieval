@@ -1,0 +1,778 @@
+{
+  "name": "Social Media Scraper",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/mpS4GhoarZWx8LMzZ/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"customMapFunction\": \"(object) => { return {...object} }\",\n    \"end\": \"2025-10-20\",\n    \"includeSearchTerms\": false,\n    \"maxItems\": {{ $json.maxItems }},\n    \"onlyImage\": false,\n    \"onlyQuote\": false,\n    \"onlyTwitterBlue\": false,\n    \"onlyVerifiedUsers\": false,\n    \"onlyVideo\": false,\n    \"sort\": \"Latest\",\n    \"start\": \"2025-10-15\",\n    \"startUrls\": [\n        \"{{$node['X URL'].json['url']}}\"\n    ],\n    \"tweetLanguage\": \"en\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        368,
+        -16
+      ],
+      "id": "d2ca999d-03bc-4a7f-8a43-5cde410ee5d5",
+      "name": "Run X Scraper",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "LGMvxhXJ1T08uRKq",
+          "name": "Apify Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.data.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "waitForFinish",
+              "value": "60"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        576,
+        -16
+      ],
+      "id": "cb78cef5-9edb-4910-91d5-6cb13dd4902d",
+      "name": "Get X Scraper",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "LGMvxhXJ1T08uRKq",
+          "name": "Apify Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.data.defaultDatasetId }}/items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        784,
+        -16
+      ],
+      "id": "6af86a22-9be2-439f-a3c3-f94fb3918aec",
+      "name": "Get X Data",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "LGMvxhXJ1T08uRKq",
+          "name": "Apify Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "platform"
+            },
+            {
+              "name": "keywords"
+            },
+            {
+              "name": "maxItems",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -272,
+        176
+      ],
+      "id": "db871ed2-0d81-4d42-b87d-bd929965f836",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Function node: Create X (Twitter) URL\n// Expected input per item: \n// item.json.platform, item.json.keywords, item.json.start, item.json.end, item.json.maxItems\n// keywords can be an array or a comma-separated string\n\nconst out = [];\n\nfor (const item of items) {\n  const platformRaw = (item.json.platform || '').toString().trim().toLowerCase();\n  let keywords = item.json.keywords;\n\n  // Normalize keywords: accept array or comma-separated string\n  if (Array.isArray(keywords)) {\n    keywords = keywords.map(k => (k || '').toString().trim()).filter(k => k.length);\n  } else if (typeof keywords === 'string') {\n    if (keywords.includes(',')) {\n      keywords = keywords.split(',').map(k => k.trim()).filter(k => k.length);\n    } else {\n      keywords = [keywords.trim()];\n    }\n  } else {\n    keywords = [];\n  }\n\n  const joinQuery = keywords.join(' ');\n  const encodedQuery = encodeURIComponent(joinQuery);\n\n  let url = null;\n\n  // Only handle X (Twitter)\n  if (platformRaw === 'x' || platformRaw === 'twitter') {\n    url = `https://twitter.com/search?q=${encodedQuery}&src=typed_query`;\n  }\n\n  // Pass through extra inputs as-is\n  const start = item.json.start;\n  const end = item.json.end;\n  const maxItems = item.json.maxItems;\n\n  // Output only url, start, end, maxItems\n  out.push({\n    json: {\n      url,\n      start,\n      end,\n      maxItems,\n    },\n  });\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        -16
+      ],
+      "id": "428c7e09-0930-4587-8e92-bf79d21504bb",
+      "name": "X URL"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Function node: Create Instagram URL\n// Expected input per item: \n// item.json.platform, item.json.keywords, item.json.maxResults\n// keywords can be an array or comma-separated string\n\nconst out = [];\n\nfor (const item of items) {\n  const platformRaw = (item.json.platform || '').toString().trim().toLowerCase();\n  let keywords = item.json.keywords;\n\n  // Normalize keywords: accept array or comma-separated string\n  if (Array.isArray(keywords)) {\n    keywords = keywords.map(k => (k || '').toString().trim()).filter(k => k.length);\n  } else if (typeof keywords === 'string') {\n    if (keywords.includes(',')) {\n      keywords = keywords.split(',').map(k => k.trim()).filter(k => k.length);\n    } else {\n      keywords = [keywords.trim()];\n    }\n  } else {\n    keywords = [];\n  }\n\n  let url = null;\n\n  // Only handle Instagram\n  if (platformRaw === 'instagram') {\n    if (keywords.length === 1 && keywords[0].startsWith('#')) {\n      // Hashtag explore\n      const tag = encodeURIComponent(keywords[0].substring(1));\n      url = `https://www.instagram.com/explore/tags/${tag}/`;\n    } else if (keywords.length === 1) {\n      // Single profile\n      const profile = encodeURIComponent(keywords[0]);\n      url = `https://www.instagram.com/${profile}/`;\n    } else if (keywords.length > 1) {\n      // Multiple keywords — default to first keyword as profile\n      const profile = encodeURIComponent(keywords[0]);\n      url = `https://www.instagram.com/${profile}/`;\n    } else {\n      // No keywords provided\n      url = 'https://www.instagram.com/';\n    }\n  }\n\n  // Pass through maxResults as-is\n  const maxItems = item.json.maxItems;\n\n  // Output only url and maxResults\n  out.push({\n    json: {\n      url,\n      maxItems,\n    },\n  });\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        176
+      ],
+      "id": "42cff129-2fca-4112-9bf1-d86b41a965f9",
+      "name": "Insta URL"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "x",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "bb43c016-2a2e-4838-8a4d-cec0d05fcb9c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b0512829-a096-4de7-89f1-9823d7089da8",
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "instagram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "192e0cdd-7300-475e-a12c-e0127337b1a4",
+                    "leftValue": "={{ $json.platform }}",
+                    "rightValue": "reddit",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -80,
+        160
+      ],
+      "id": "8e5097b6-df0d-4cf5-81bc-6ee28c2ab19d",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collect all items into a single posts array\nconst posts = items.map(item => ({\n  url: item.json.url,\n  full_text: item.json.full_text,\n  created_at: new Date(item.json.created_at).toISOString()\n}));\n\n// Return one item with posts array\nreturn [\n  {\n    json: {\n      posts\n    }\n  }\n];\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        -16
+      ],
+      "id": "1dea9817-eba3-4be0-bb33-fbc40974087d",
+      "name": "Data Format X"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8a5318b3-3278-4224-8023-8a0310793ead",
+              "name": "url",
+              "value": "={{ $json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "4d0ef5b2-3e87-464d-af6b-757453dbeb9e",
+              "name": "full_text",
+              "value": "={{ $json.full_text }}",
+              "type": "string"
+            },
+            {
+              "id": "c2a8c0c2-d7c7-49b8-9eb8-6aaedce3e3c1",
+              "name": "created_at",
+              "value": "={{ $json.created_at.toDateTime().toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1008,
+        -16
+      ],
+      "id": "df12017e-9c61-4623-8e7d-3d746a159781",
+      "name": "X Data"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8a5318b3-3278-4224-8023-8a0310793ead",
+              "name": "username",
+              "value": "={{ $json.account_username }}",
+              "type": "string"
+            },
+            {
+              "id": "4d0ef5b2-3e87-464d-af6b-757453dbeb9e",
+              "name": "caption",
+              "value": "={{ $json.caption }}",
+              "type": "string"
+            },
+            {
+              "id": "c2a8c0c2-d7c7-49b8-9eb8-6aaedce3e3c1",
+              "name": "posted",
+              "value": "={{ $json.posted }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1008,
+        176
+      ],
+      "id": "b4624adf-a19c-4ea3-8c75-cce2e70fc486",
+      "name": "Insta Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Function node: Create Reddit URL\n// Expected input per item:\n// item.json.platform, item.json.keywords, item.json.maxPosts, item.json.timeframe\n// keywords can be an array or comma-separated string\n\nconst out = [];\n\nfor (const item of items) {\n  const platformRaw = (item.json.platform || '').toString().trim().toLowerCase();\n  let keywords = item.json.keywords;\n\n  // Normalize keywords: accept array or comma-separated string\n  if (Array.isArray(keywords)) {\n    keywords = keywords.map(k => (k || '').toString().trim()).filter(k => k.length);\n  } else if (typeof keywords === 'string') {\n    if (keywords.includes(',')) {\n      keywords = keywords.split(',').map(k => k.trim()).filter(k => k.length);\n    } else {\n      keywords = [keywords.trim()];\n    }\n  } else {\n    keywords = [];\n  }\n\n  const joinQuery = keywords.join(' ');\n  const encodedQuery = encodeURIComponent(joinQuery);\n\n  let url = null;\n\n  // Only handle Reddit\n  if (platformRaw === 'reddit') {\n    url = `https://www.reddit.com/search/?q=${encodedQuery}`;\n  }\n\n  // Pass through extra inputs as-is\n  const maxItems = item.json.maxItems;\n  const timeframe = item.json.timeframe;\n\n  // Output only what’s needed\n  out.push({\n    json: {\n      url,\n      maxItems,\n      timeframe,\n    },\n  });\n}\n\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        384
+      ],
+      "id": "96657f0b-b3ac-4f19-a1c4-d72b15599bf0",
+      "name": "Reddit URL"
+    },
+    {
+      "parameters": {
+        "actorId": {
+          "__rl": true,
+          "value": "gcfjdE6gC9K5aGsgi",
+          "mode": "list",
+          "cachedResultName": "Instagram Profile Scraper ($0.40/1K Results) (perfectscrape/mass-instagram-profile-posts-scraper-results-based)",
+          "cachedResultUrl": "https://console.apify.com/actors/gcfjdE6gC9K5aGsgi/input"
+        },
+        "customBody": "={\n    \"maxResults\": {{ $json.maxItems }},\n    \"usernames\": [\n        \"{{ $json.url }}\"\n    ]\n}"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        368,
+        176
+      ],
+      "id": "0cad29e7-fe4c-4f2b-aed4-9b9afd0db127",
+      "name": "Run Insta Scraper",
+      "credentials": {
+        "apifyApi": {
+          "id": "ynXw0MfXMpVGifkF",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Actor runs",
+        "operation": "Get runs",
+        "userActorId": {
+          "__rl": true,
+          "value": "gcfjdE6gC9K5aGsgi",
+          "mode": "list",
+          "cachedResultName": "Instagram Profile Scraper ($0.40/1K Results) (perfectscrape/mass-instagram-profile-posts-scraper-results-based)",
+          "cachedResultUrl": "https://console.apify.com/actors/gcfjdE6gC9K5aGsgi/input"
+        },
+        "limit": 20
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        576,
+        176
+      ],
+      "id": "585f5213-b8a7-4de2-a470-202b2458dd02",
+      "name": "Get Insta Scraper",
+      "credentials": {
+        "apifyApi": {
+          "id": "ynXw0MfXMpVGifkF",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Datasets",
+        "datasetId": "={{ $json.defaultDatasetId }}",
+        "offset": {},
+        "limit": 20
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        784,
+        176
+      ],
+      "id": "abc22801-5469-41a1-b0e7-4362599bb06e",
+      "name": "Get Insta Data",
+      "credentials": {
+        "apifyApi": {
+          "id": "ynXw0MfXMpVGifkF",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "actorId": {
+          "__rl": true,
+          "value": "TwqHBuZZPHJxiQrTU",
+          "mode": "list",
+          "cachedResultName": "Reddit Scraper | All-In-One | $1.8 / 1K (fatihtahta/reddit-scraper-search-fast)",
+          "cachedResultUrl": "https://console.apify.com/actors/TwqHBuZZPHJxiQrTU/input"
+        },
+        "customBody": "={\n    \"includeNsfw\": false,\n    \"maxPosts\": {{ $json.maxItems }},\n    \"scrapeComments\": false,\n    \"sort\": \"new\",\n    \"timeframe\": \"week\",\n    \"urls\": [\n        \"{{ $json.url }}\"\n    ]\n} "
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        368,
+        384
+      ],
+      "id": "6b52216f-035a-4148-b8b6-56429175ec37",
+      "name": "Run Reddit Scraper",
+      "credentials": {
+        "apifyApi": {
+          "id": "ynXw0MfXMpVGifkF",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Actor runs",
+        "operation": "Get runs",
+        "userActorId": {
+          "__rl": true,
+          "value": "TwqHBuZZPHJxiQrTU",
+          "mode": "list",
+          "cachedResultName": "Reddit Scraper | All-In-One | $1.8 / 1K (fatihtahta/reddit-scraper-search-fast)",
+          "cachedResultUrl": "https://console.apify.com/actors/TwqHBuZZPHJxiQrTU/input"
+        },
+        "limit": 10
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        576,
+        384
+      ],
+      "id": "dfa48603-8be6-4826-99c2-6f502b9fc753",
+      "name": "Get Reddit Scraper",
+      "credentials": {
+        "apifyApi": {
+          "id": "ynXw0MfXMpVGifkF",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Datasets",
+        "datasetId": "={{ $json.defaultDatasetId }}",
+        "offset": {},
+        "limit": 10
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        784,
+        384
+      ],
+      "id": "f06eeba2-dfe7-496e-a72d-6179327a0fb1",
+      "name": "Get Reddit Data",
+      "credentials": {
+        "apifyApi": {
+          "id": "ynXw0MfXMpVGifkF",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8a5318b3-3278-4224-8023-8a0310793ead",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "4d0ef5b2-3e87-464d-af6b-757453dbeb9e",
+              "name": "body",
+              "value": "={{ $json.body }}",
+              "type": "string"
+            },
+            {
+              "id": "c2a8c0c2-d7c7-49b8-9eb8-6aaedce3e3c1",
+              "name": "created",
+              "value": "={{ $json.created_utc.toDateTime().toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "ed1272f2-3955-4486-af8f-1e181fc29715",
+              "name": "url",
+              "value": "={{ $json.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1008,
+        384
+      ],
+      "id": "be4efa4c-6367-4862-b25a-a93c6d12b07f",
+      "name": "Reddit Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collect all items into a single posts array\nconst posts = items.map(item => ({\n  username: item.json.account_username,\n  caption: item.json.caption,\n  posted: item.json.posted\n}));\n\n// Return one item with posts array\nreturn [\n  {\n    json: {\n      posts\n    }\n  }\n];\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        176
+      ],
+      "id": "de8db044-693c-46d9-a805-f5ce4e474e04",
+      "name": "Data Format Insta"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collect all items into a single posts array\nconst posts = items.map(item => ({\n  title: item.json.title,\n  body: item.json.body,\n  created: new Date(item.json.created).toISOString(),\n  url: item.json.url\n}));\n\n// Return one item with posts array\nreturn [\n  {\n    json: {\n      posts\n    }\n  }\n];\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        384
+      ],
+      "id": "000b6a90-08bc-4dba-b585-cf0fe79e5217",
+      "name": "Data Format Reddit"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Run X Scraper": {
+      "main": [
+        [
+          {
+            "node": "Get X Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get X Scraper": {
+      "main": [
+        [
+          {
+            "node": "Get X Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get X Data": {
+      "main": [
+        [
+          {
+            "node": "X Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "X URL": {
+      "main": [
+        [
+          {
+            "node": "Run X Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insta URL": {
+      "main": [
+        [
+          {
+            "node": "Run Insta Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "X URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insta URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reddit URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "X Data": {
+      "main": [
+        [
+          {
+            "node": "Data Format X",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insta Data": {
+      "main": [
+        [
+          {
+            "node": "Data Format Insta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reddit URL": {
+      "main": [
+        [
+          {
+            "node": "Run Reddit Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Insta Scraper": {
+      "main": [
+        [
+          {
+            "node": "Get Insta Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Insta Scraper": {
+      "main": [
+        [
+          {
+            "node": "Get Insta Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Insta Data": {
+      "main": [
+        [
+          {
+            "node": "Insta Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Reddit Scraper": {
+      "main": [
+        [
+          {
+            "node": "Get Reddit Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Reddit Scraper": {
+      "main": [
+        [
+          {
+            "node": "Get Reddit Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Reddit Data": {
+      "main": [
+        [
+          {
+            "node": "Reddit Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reddit Data": {
+      "main": [
+        [
+          {
+            "node": "Data Format Reddit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "82edc13e-a2c6-483c-9381-78f1544195d0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3806de51319ddce4f6138b51116a2c175ceafe3372a686102e608fd31849f109"
+  },
+  "id": "YRJJNZLfNrFPgADS",
+  "tags": []
+}
