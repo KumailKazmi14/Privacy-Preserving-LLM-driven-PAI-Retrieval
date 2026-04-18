@@ -1,4 +1,4 @@
-# Social Media OSINT with n8n, Apify & Gemini
+# Privacy-Preserving LLM-driven Social Media OSINT
 
 A step-by-step guide to setting up an LLM-driven social media OSINT workflow using n8n, Apify, Google Gemini, and Ollama.
 
